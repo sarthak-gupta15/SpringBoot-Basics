@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import tech.binaryphoenix.SpringBoot_Basics.ApiResponse;
 import tech.binaryphoenix.SpringBoot_Basics.Student;
+import tech.binaryphoenix.SpringBoot_Basics.service.DemoService;
+import tech.binaryphoenix.SpringBoot_Basics.service.impl.DemoServiceImpl;
+
 import org.springframework.web.bind.annotation.PutMapping;
 
 @RestController // springboot please check this class for api's
@@ -34,6 +38,13 @@ public class DemoController { // this class consist of apis how spring boot will
             new Student("Sam", 20, 2),
             new Student("Ram", 20, 3),
             new Student("Sham", 20, 4)));
+
+    // value will be given by springboot by using annotation 
+    @Autowired
+    DemoService service; // field inject 
+
+    // springboot -> check IOC container -> no object of DemoService found -> error
+    // @component -> mark class object get store in IOC container 
 
     @GetMapping("/good-morning") // http://localhost:8080/good-morning?name=John
     String goodMorning(@RequestParam String name) {
@@ -107,20 +118,18 @@ public class DemoController { // this class consist of apis how spring boot will
 
     @PutMapping("/update-student")
     public ResponseEntity<ApiResponse> updateStudent(@RequestBody Student request){  // id // reference // hashcode 
-        
-        Optional<Student> result = studentData.stream().filter(i -> i.getRoll()==request.getRoll())
-                .map(s -> s=request).findFirst(); // i = 6, b = 5 i = b; 
-        // s -> {s.setname(r.get.Name))} ideal
-         if(result.isPresent()) return new ResponseEntity(
-    new ApiResponse<Student>(HttpStatus.OK, "Student Data Update successfully", result.get()),
-    HttpStatus.OK
-);
-       
-       else return new ResponseEntity(
-        new ApiResponse<>(HttpStatus.NOT_FOUND, "Unable to found student with given roll number", null),
-        HttpStatus.NOT_FOUND
-       );
     
+        // DemoServiceImpl service = new DemoServiceImpl(); // wrong abstraction 
+        // DemoService service = new DemoServiceImpl();  // tightly couple // lose coupling ( factory )
+        //  in springboot generally we don't create objects 
+        // single object can be used multiple time's (singleton) // springboot will create object and manage it (IOC) // dependency injection
+        // IOC (Inversion of Control) is a design principle in which the control of object creation and dependency management is inverted from the application code to a container or framework. In Spring Boot, the Spring Framework acts as the IoC container, managing the lifecycle and dependencies of beans (objects) in the application. This allows for better modularity, testability, and maintainability of the code.
+        // return new ResponseEntity(service.updateStudent(request), HttpStatus);
+        // spring -> object -> IOC 
+        //  before creating object -> check IOC container -> if exists use that else create 
+       ApiResponse response = service.updateStudent(request);
+       return new ResponseEntity(response, response.getStatus());
+        
     }
 
     @GetMapping("/getAllStudent")
